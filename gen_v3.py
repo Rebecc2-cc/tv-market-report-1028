@@ -53,11 +53,11 @@ BELT_ORDER = ["<1000", "1000-1999", "2000-2999", "3000-4999", "5000-6999", "7000
 # 图3：分区档对齐参考（高档按分区数细分：三千级／四千-七千级／八千级+）；刷新率用具体 Hz 值（保留 132Hz 单独列；含全部 8 档）
 PART_ORDER = ["八千级+", "四千-七千级", "三千级", "2000级", "千级", "百千级", "几百", "百级", "几十区", "<100", "无分区"]
 # 图4：能效 × 分辨率（对齐参考）
-MEM_ORDER = ["≤2GB", "3GB", "4GB+", "待补"]
+MEM_ORDER = ["≤2GB", "3GB", "4GB+", "无内存", "待补"]
 RES_ORDER = ["4K", "1080P", "WXGA", "待补"]
 ENERGY_ORDER = ["一级", "二级", "三级", "四级", "待补"]
 # 内存颜色：单个卡片底色（拉大色阶，浅→深 区分明显）
-MEM_CARD_BG = {"≤2GB": "#e1f5fe", "3GB": "#b3e5fc", "4GB+": "#81d4fa", "待补": "#f6f7f9"}
+MEM_CARD_BG = {"≤2GB": "#e1f5fe", "3GB": "#b3e5fc", "4GB+": "#81d4fa", "无内存": "#eceff1", "待补": "#f6f7f9"}
 
 # 屏幕显示技术徽章：卡片内显示的短标 + 是否高亮（进阶技术高亮，普通液晶/LED 弱化）
 TECH_LABEL = {
@@ -122,11 +122,19 @@ for m in models:
         py_initials(m.get("brand")), py_initials(m.get("series")), py_initials(m.get("product_name")),
     ) if x)
 
-# ---- 图5 增长信号：读 fig5_growth.json（若缺失则不启用增长列） ----
+# ---- 图5 增长信号：优先读本周版本文件 fig5_growth_w{week_end}.json，缺失才回退固定名（若都缺失则不启用增长列）----
 _GRO = {}
-_gp = os.path.join(BASE, "fig5_growth.json")
+_gp_ver = os.path.join(BASE, f"fig5_growth_w{META['week_end']}.json")
+_gp_fix = os.path.join(BASE, "fig5_growth.json")
+_gp = _gp_ver if os.path.exists(_gp_ver) else _gp_fix
 if os.path.exists(_gp):
     _GRO = json.load(open(_gp, encoding="utf-8"))
+    if _gp == _gp_ver:
+        print(f"图5 增长数据：使用 {os.path.basename(_gp)}（与 week_end=W{META['week_end']} 对齐）")
+    else:
+        print(f"⚠ 图5 增长数据：未找到 fig5_growth_w{META['week_end']}.json，回退使用 fig5_growth.json，请确认该文件是否为 W{META['week_end']} 数据")
+else:
+    print(f"⚠ 图5 增长数据：未找到 fig5_growth_w{META['week_end']}.json 与 fig5_growth.json，图5 增长列不可用")
 for m in models:
     _gd = _GRO.get(f"{m['brand']}||{m['model']}")
     m["gro"] = {
@@ -188,6 +196,9 @@ body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;backgr
 header{background:#fff;border-radius:10px;padding:18px 22px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.06);}
 h1{font-size:20px;font-weight:700;margin-bottom:6px;}
 .gentime{font-size:12.5px;font-weight:400;color:#6b7280;margin-left:10px;}
+.hdtop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.hdlink{display:inline-flex;align-items:center;gap:4px;padding:5px 12px;border:1px solid #d8dde5;border-radius:6px;background:#fff;font-size:12.5px;color:#1f2328;text-decoration:none;white-space:nowrap;transition:.12s;}
+.hdlink:hover{border-color:#0E7CE8;color:#0E7CE8;background:#f7f9fb;}
 .sub{font-size:12.5px;color:#6b7280;}
 .sub b{color:#374151;}
 .ctrl{background:#fff;border-radius:10px;padding:14px 18px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.06);}
@@ -442,6 +453,8 @@ footer{text-align:center;color:#9aa5b4;font-size:11.5px;padding:14px 0 8px;}
   section{padding:12px 11px 14px;margin-bottom:11px;}
   .legend{gap:9px;font-size:10.5px;}
   .ft td:first-child{box-shadow:3px 0 0 #fff,5px 0 7px -3px rgba(15,23,42,.16);}
+  .msheet{max-height:88vh}
+  .msbd{padding-bottom:calc(20px + env(safe-area-inset-bottom));}
   .modal{padding:10px;align-items:flex-start;}
   .mbox{max-height:94vh;border-radius:9px;}
   .mhd{padding:11px 13px;gap:8px;}
@@ -480,7 +493,46 @@ footer{text-align:center;color:#9aa5b4;font-size:11.5px;padding:14px 0 8px;}
   .btn:hover{border-color:#d8dde5;background:#fff;}
 }
 
-/* ===== 图5 单产品定位分析 ===== */
+/* ===== 移动端：点击格子/型号卡弹出的底部抽屉（参数详情） ===== */
+.mmask{display:none;position:fixed;inset:0;background:rgba(15,23,42,.34);z-index:10000}
+.mmask.show{display:block}
+.msheet{display:none;position:fixed;left:0;right:0;bottom:0;z-index:10001;background:#fff;
+  border-radius:14px 14px 0 0;box-shadow:0 -6px 24px rgba(15,23,42,.24);max-height:80vh;flex-direction:column}
+.msheet.show{display:flex}
+.mshd{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid #e5e7eb;flex-shrink:0}
+.mshd .mst{font-weight:700;font-size:13.5px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mshd .msx{width:28px;height:28px;line-height:28px;text-align:center;border-radius:50%;background:#f1f5f9;cursor:pointer;font-size:13px;flex-shrink:0}
+.msbd{padding:6px 14px 20px;overflow:auto;-webkit-overflow-scrolling:touch}
+.msrow{padding:8px 0;border-bottom:1px dashed #eceff3}
+.msrow:last-child{border-bottom:none}
+.msrow .r1{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:12.5px;font-weight:700;color:#1f2328}
+.msrow .r1 .dt{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.msrow .r1 .sub{font-weight:400;font-size:11px;color:#6b7280}
+.msrow .r2{font-size:11.5px;color:#475569;margin-top:3px;line-height:1.6}
+.msrow .r2 b{color:#0E7CE8}
+.msrow .r3{font-size:11px;color:#94a3b8;margin-top:2px}
+.mspec{width:100%;border-collapse:collapse;font-size:12px}
+.mspec th,.mspec td{padding:6px 8px;border-bottom:1px solid #eef1f5;text-align:left;vertical-align:top}
+.mspec th{width:88px;color:#6b7280;font-weight:600;background:#f8fafc}
+.mfab{padding:10px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #e5e7eb;flex-shrink:0;display:flex;gap:8px}
+.mfab .btn{flex:1;text-align:center;padding:9px 0;font-size:12.5px}
+
+/* 图5 左栏折叠（向左收起，默认展开） */
+.f5collapse{display:flex;justify-content:flex-end;margin-bottom:6px}
+.f5collapse .btn{display:inline-flex;align-items:center;gap:4px}
+.f5wrap.coll .f5left{display:none}
+
+/* ===== 打印 / PDF 导出：避免跨页截断内容 ===== */
+@media print{
+  @page{size:A3 landscape;margin:8mm}
+  h1,h2,h3,.sec-h{break-after:avoid;page-break-after:avoid}
+  thead{display:table-header-group}
+  tfoot{display:table-footer-group}
+  tr,.bgg,.mc,.cell,.exp,.nitem,.srow,.gridbox,.newcard,.m-row{break-inside:avoid;page-break-inside:avoid}
+  body{background:#fff;padding:0}
+  .wrap{max-width:none}
+}
+
 .f5wrap{display:flex;gap:14px;align-items:stretch}
 .f5left{flex:0 0 216px;display:flex;flex-direction:column;gap:10px}
 .f5card{background:#f7f9fb;border:1px solid #e3e8ef;border-radius:9px;padding:10px}
@@ -581,6 +633,7 @@ th .f5fbtn.act{background:#0E7CE8;color:#fff;border-color:#0E7CE8}
 .f5deep .drow{display:flex;align-items:center;gap:6px;margin:3px 0;font-size:10.5px;line-height:14px}
 .f5deep .dbar{flex:1 1 auto;min-width:14px;height:8px;border-radius:2px;background:linear-gradient(to right,#60a5fa var(--w,0%),#eef2f7 var(--w,0%))}
 .f5deep .dbn{flex:0 0 30px;color:#475569;text-align:right;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.f5deep .dbk{flex:0 0 34px;color:#94a3b8;font-size:9.5px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
 .f5deep .dbv{flex:0 0 82px;color:#64748b;white-space:nowrap;text-align:left}
 .f5deep table.f5dtbl{width:100%;border-collapse:collapse;font-size:10.5px;margin-top:2px}
 .f5deep table.f5dtbl th{background:#fafbfc;color:#6b7280;font-weight:600;padding:4px 7px;border:1px solid #e6e9f0;text-align:left;white-space:nowrap}
@@ -598,6 +651,15 @@ th .f5fbtn.act{background:#0E7CE8;color:#fff;border-color:#0E7CE8}
 .f5topline .tcap{font-size:12px;font-weight:700}
 .f5topline .tn{font-size:11.5px;color:#6b7280}
 
+/* ===== 移动端：图5 单列堆叠（放在图5基础规则之后，避免被基础规则覆盖） ===== */
+@media (max-width:768px){
+  .f5wrap{flex-direction:column;gap:10px;min-width:0}
+  .f5left,.f5main{flex:0 0 auto;width:100%;max-width:100%;min-width:0}
+  .f5left{display:flex;flex-direction:column;gap:8px}
+  .f5card,.f5badge,.f5deep{flex:0 0 auto;width:100%;min-width:0;max-width:100%}
+  .f5deep,.f5badge{overflow-x:auto}
+}
+
 /* ===== 新品（近4周首现滚动） ===== */
 .badge.ng{background:#10b981;color:#fff;font-weight:600}
 .ngchip{display:inline-block;background:#10b981;color:#fff;border-radius:9px;font-size:9px;font-weight:700;padding:1px 6px;vertical-align:1px;margin-left:3px}
@@ -609,7 +671,7 @@ th .f5fbtn.act{background:#0E7CE8;color:#fff;border-color:#0E7CE8}
 .newsec .hd h2{font-size:16px;color:#065f46;font-weight:700}
 .newsec .hd .cnt{font-size:12px;color:#047857}
 .newsec .sub{font-size:11px;color:#15803d;margin-bottom:12px}
-.newgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.newgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:10px}
 .newcard{background:#fff;border:1px solid #a7f3d0;border-radius:8px;padding:8px 10px}
 .newcard .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .newcard .bn{font-weight:600;font-size:12px}
@@ -618,14 +680,13 @@ th .f5fbtn.act{background:#0E7CE8;color:#fff;border-color:#0E7CE8}
 .newcard .meta{font-size:10.5px;color:#6b7280;margin-top:3px}
 .newcard .meta b{color:#334155}
 .newcard .ncnt{font-style:normal;font-size:9px;background:#d1fae5;color:#047857;border-radius:6px;padding:0 4px;margin-left:2px}
-.newcard .nlist{display:flex;flex-direction:column;gap:5px;margin-top:7px;border-top:1px dashed #a7f3d0;padding-top:6px}
-.nitem{background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:5px 7px}
-.nitem .itop{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.nitem .sz{font-weight:700;font-size:12px;color:#065f46}
-.nitem .mrl{font-size:11px;color:#475569}
-.nitem .imet{font-size:10px;color:#6b7280;margin-top:2px}
-.nitem .imet b{color:#334155}
-.nitem .ex{font-size:9px;color:#f59e0b}
+/* 型号小卡：卡内横排，同一型号的多尺寸在卡内逐行列出销量/均价 */
+.newcard .nlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;border-top:1px dashed #a7f3d0;padding-top:6px}
+.nitem{background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:5px 7px;flex:1 1 200px;min-width:190px}
+.nitem .ntitle{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-weight:700;font-size:12px;color:#065f46;margin-bottom:3px}
+.nitem .srow{display:flex;align-items:baseline;gap:8px;font-size:10.5px;color:#64748b;line-height:1.6}
+.nitem .srow .sz2{font-weight:700;color:#065f46;min-width:34px;flex-shrink:0}
+.nitem .srow .q b{color:#334155}
 """
 
 # ============ JS ============
@@ -697,12 +758,18 @@ function zeroSales9(m) { const w=(m.gro||{}).w8||[]; return w.length && w.every(
 const _newEnd = D.meta && D.meta.week_end || 37;
 const _newEndNum = 202600 + (+_newEnd);
 const _newStartNum = _newEndNum - 3;
+/* 近8周滚动窗口（随 week_end 自动更新）：w8 = 26W(末周-7)~末周 */
+const _w8End = +_newEnd;
+const _w8Start = Math.max(1, _w8End - 7);
+const W8_LAB = `26W${_w8Start}-${_w8End}`;
+const W4A_LAB = `W${_w8Start}-${_w8Start + 3}`;
+const W4B_LAB = `W${_w8End - 3}-${_w8End}`;
 /* 真新品：在近4周滚动窗口内首次出现，且此前从未出现在AVC（first_num 落在窗口内即满足） */
 function isNew(m){
   const fn = (m.gro||{}).first_num;
   return fn!=null && fn>=_newStartNum && fn<=_newEndNum;
 }
-/* 新品近4周累计销量（w8 为 26W32-39，近4周 = 后4个元素） */
+/* 新品近4周累计销量（w8 末4位 = 近4周 W(末周-3)~末周） */
 function new4w(m){ const w=(m.gro||{}).w8||[]; return w.slice(-4).reduce((a,b)=>a+(b||0),0); }
 /* 新品准入门槛（图1-4、图5共用）：常规 近4周累计>50；98吋+ 不再豁免，需 近4周累计>10 */
 function newGate(m){ const s=m.size||0; if(s>=93) return new4w(m)>10; return new4w(m)>50; }
@@ -750,62 +817,61 @@ function isNewLaser(m){
   const t = m.tech||'';
   return t.indexOf('LASER')>=0;
 }
-/* 新品板块显示名（分组键）：4品牌用产品名，非4品牌用去尺寸型号名 */
-function newGroupOf(m){
-  const isProduct = BRANDS_USE_PRODUCT.has(m.brand);
-  if (isProduct) return (m.product_name || stripSizeModel(m.model));
-  return stripSizeModel(m.model);
-}
-
-/* 新品上市板块：列出全部真新品（含未达标/待观察），
-   同品牌同「分组键」合并为一张系列卡片（如 小米 L75MD-SP/L85MD-SP → S Pro 27款）。
-   分组键：4品牌(雷鸟/Vidda/小米/红米)用 product_name（缺省回退去尺寸型号名），其余品牌用「不带尺寸的型号名」。
-   hover 悬停显示该系列下全部 AVC 原始型号。同系列内平铺各尺寸卡片。 */
+/* 新品上市板块：列出全部达标新品，同一个品牌聚合为一张卡片（跨系列），卡片内平铺该品牌全部达标新品；
+   卡片品牌色外框加粗、首行名称同色（与图1一致）。hover 悬停看 AVC 原始型号。 */
 function fillNewSec() {
   const sec = document.getElementById('newsec');
   if (!sec) return;
   const all = M.filter(m => isNew(m) && !isNewLaser(m) && newGate(m));   // 仅展示达标新品；激光电视新品永不引入
   if (!all.length) { sec.style.display='none'; return; }
   sec.style.display='';
-  const byBrand = {};
-  all.forEach(m => byBrand[m.brand]=(byBrand[m.brand]||0)+1);
-  const brandDist = Object.keys(byBrand).map(b=>`${b} ${byBrand[b]}`).join(' / ');
+  const brands = [...new Set(all.map(m=>m.brand))];
   document.getElementById('newcnt').textContent =
-    `共 ${all.length} 款 / ${new Set(all.map(m=>newGroupOf(m)+'|'+m.brand)).size} 系列 · 均为达标新品　品牌分布：${brandDist}`;
+    `共 ${all.length} 款 / ${brands.length} 品牌 · 均为达标新品`;
   document.getElementById('newsub').textContent =
-    `新品定义：近4周滚动窗口(26W${_newEndNum-202600-3}–W${_newEndNum-202600})内首次在 AVC 出现（此前从未出现），仅展示达标新品。同品牌同系列多尺寸合并展示，悬停看 AVC 原始型号。达标门槛：常规 近4周累计>50台；98吋+ 近4周累计>10台。下期数据滚动后，超出近4周窗口的新品将摘除「新品」标，转为常规型号继续展示。`;
+    `近4周滚动窗口(26W${_newEndNum-202600-3}–W${_newEndNum-202600})内首次在 AVC 出现（此前从未出现），仅展示达标新品。达标门槛：常规 近4周累计>50台；98吋+ 近4周累计>10台。`;
   const grid = document.getElementById('newgrid');
-  // 按 (品牌,分组键) 聚合；组内保持按达标优先、近4周销量降序
+  // 按品牌聚合；品牌内按型号归类小卡，最新首现排最上
   const grp = {};
-  all.forEach(m => {
-    const k = m.brand + '\u0001' + newGroupOf(m);
-    (grp[k] = grp[k] || []).push(m);
-  });
+  all.forEach(m => (grp[m.brand] = grp[m.brand] || []).push(m));
+  // 型号归一键：映射品牌(雷鸟/Vidda/小米/红米)用产品名；其余品牌用去掉前导尺寸数字的型号（85E7S-ULTRA→E7S-ULTRA、75R69B-A→R69B-A）
+  function newKey(m){
+    if ((D.useProduct||[]).indexOf(m.brand) >= 0 && m.product_name) return 'P:' + m.product_name;
+    return String(m.model||'').replace(/^\d{2,3}/, '');
+  }
+  function newDisp(k){ return k.indexOf('P:')===0 ? k.slice(2) : k; }
+  const sum4 = arr => arr.reduce((s,m)=>s+new4w(m),0);
+  const newest = arr => Math.max(...arr.map(m => (m.gro||{}).first_num || 0));
   grid.innerHTML = Object.keys(grp)
-    .sort((a,b) => (grp[b].some(newGate)-grp[a].some(newGate)) || (grp[b].reduce((s,m)=>s+new4w(m),0) - grp[a].reduce((s,m)=>s+new4w(m),0)))
-    .map(k => {
-      const ms = grp[k];
-      const m0 = ms[0];
-      const nm = newGroupOf(m0);                 // 分组显示名：产品名/去尺寸型号名
-      // hover：列出该系列全部 AVC 原始型号
+    .sort((a,b) => newest(grp[b]) - newest(grp[a]) || sum4(grp[b]) - sum4(grp[a]))
+    .map(brand => {
+      const ms = grp[brand];
+      // hover：列出该品牌全部 AVC 原始型号
       const modelList = ms.map(m => `${m.model}（${m.size}吋，近4周 ${new4w(m)} 台）`).join('\n');
-      const title = `${m0.brand} ${nm}\n型号：${ms.map(m=>m.model).join(' / ')}\n${modelList}`;
-      // 组内尺寸小卡
-      const items = ms
-        .slice()
-        .sort((a,b) => (newGate(b)-newGate(a)) || (new4w(b)-new4w(a)))
-        .map(m => {
-          const w4 = new4w(m), sz = m.size||0;
-          const modelTip = `型号 ${m.model} · ${m.size}吋 · AVC 均价 ¥${m.avg_price||'—'}　首现 ${m.gro.first_week||'?'}`;
-          const exNote = sz>=93?'<span class="ex">(98吋+ 达标&gt;10台)</span>':'';
+      const title = `${brand} 新品\n型号：${ms.map(m=>m.model).join(' / ')}\n${modelList}`;
+      // 品牌内按型号聚合为小卡
+      const mdl = {};
+      ms.forEach(m => { const k = newKey(m); (mdl[k] = mdl[k] || []).push(m); });
+      const items = Object.keys(mdl)
+        .map(k => ({ k, gms: mdl[k].slice().sort((a,b) => (a.size||0)-(b.size||0)) }))
+        .sort((a,b) => newest(b.gms) - newest(a.gms) || sum4(b.gms) - sum4(a.gms))
+        .map(({k, gms}) => {
+          const disp = newDisp(k);
+          const tip = `${disp}｜型号 ${gms.map(m=>m.model).join(' / ')}\n${gms.map(m=>`${m.model}：${m.size}吋，近4周 ${new4w(m)} 台，均价 ¥${m.avg_price||'—'}，首现 ${m.gro.first_week||'?'}`).join('\n')}`;
+          // 卡内逐行：尺寸 + 首现 / 近4周销量 / 均价
+          const rows = gms.map(m => `<div class="srow" title="${m.model}">
+              <span class="sz2">${m.size}吋</span>
+              <span class="q">首现 ${m.gro.first_week||'?'} · 近4周 <b>${new4w(m)}</b> 台 · 均价 <b>¥${m.avg_price||'—'}</b></span>
+            </div>`).join('');
           return `<div class="nitem">
-            <div class="itop"><span class="sz">${m.size}吋</span><span class="mrl" title="${modelTip}">${m.model}</span>
-              <span class="tag-done">达标</span></div>
-            <div class="imet">首现 ${m.gro.first_week||'?'} · 近4周 <b>${w4}</b> 台 · 均价 <b>¥${m.avg_price||'—'}</b> ${exNote}</div>
+            <div class="ntitle" title="${tip}">${disp}${gms.length>1?`<em class="ncnt">${gms.length}尺寸</em>`:''}</div>
+            ${rows}
           </div>`;
         }).join('');
-      return `<div class="newcard">
-        <div class="top"><span class="bn" title="${title}">${m0.brand} ${nm}${ms.length>1?` <em class="ncnt">×${ms.length}尺寸</em>`:''}</span>
+      // 品牌色：与图1 一致（D.color）；外框加粗 + 首行名称同色
+      const bc = (CO && CO[brand]) || '#10b981';
+      return `<div class="newcard" style="border:2px solid ${bc};border-left:5px solid ${bc}">
+        <div class="top"><span class="bn" style="color:${bc}" title="${title}">${brand}<em class="ncnt">×${Object.keys(mdl).length}型号</em></span>
           <span class="tag-done">达标</span>
           <span class="ngchip">新品</span></div>
         <div class="nlist">${items}</div>
@@ -820,7 +886,7 @@ function isClear9(m){
   if(protEx(m)) return null;   // 新品+保护期豁免清库打标
   const sz = m.size||0;
   const sum = w.reduce((a,b)=>a+(b||0),0);
-  let T, ex=false;
+  let T, runT, ex=false;
   if (sz>50) {
     // 大尺寸高价位例外档（内联，避免依赖 F5SZ_OF 的 TDZ）：与图5 f5Excp 同口径
     const z = sz<=60?'55':sz<=69?'65':sz<=79?'75':sz<=92?'85':'98+';
@@ -832,22 +898,22 @@ function isClear9(m){
       if (!(sum < 300 && mxr >= 4)) return null;
       return { reason:`近8周累计${sum}台 <300台 且连续${mxr}周<10台/周`, ex:false, T:300 };
     }
-    if (z==='98+') { ex = true; T = 10; }
-    else { ex = z==='55'?p>=5000: z==='65'?p>=6000: z==='75'?p>=7000: p>=9000; T = ex?10:100; }
+    if (z==='98+') { ex = true; T = 10; runT = 10; }
+    else { ex = z==='55'?p>=5000: z==='65'?p>=6000: z==='75'?p>=7000: p>=9000; T = ex?10:100; runT = T; }
   } else {
     // 小尺寸豁免：32吋(≤35) 均价>1500；40/43吋(36-46) 均价>2000；50吋(47-50) 均价>2500。豁免前提是近8周有动销(sum>0)
     const p = m.avg_price||0;
     const exempt = sz<=35 ? p>=1500 : sz<=46 ? p>=2000 : p>=2500;
     if (exempt && sum>0) return null;
-    T = 500;
+    T = 500; runT = 50;
   }
   let run=0, maxrun=0;
-  for(const v of w){ run = (v<T) ? run+1 : 0; if(run>maxrun) maxrun=run; }
+  for(const v of w){ run = (v<runT) ? run+1 : 0; if(run>maxrun) maxrun=run; }
   const hitA = maxrun>=4, hitB = sum<T;
   if(!hitA && !hitB) return null;
   const rs=[];
   if(hitB) rs.push(`近8周合计${sum}台 <${T}台`);
-  if(hitA) rs.push(`连续${maxrun}周 <${T}台/周`);
+  if(hitA) rs.push(`连续${maxrun}周 <${runT}台/周`);
   return { reason: rs.join('；'), ex, T };
 }
 /* 单一图：全局筛选 + 该图独立品牌集合 */
@@ -938,6 +1004,9 @@ function seriesRows(list) {
     const bi = D.brands.indexOf(a.brand)-D.brands.indexOf(b.brand);
     if (bi) return bi;
     if (a.brand==='酷开' && b.brand==='酷开') {
+      // 「其他」固定排酷开系列最后一行
+      const oa = a.series === '其他', ob = b.series === '其他';
+      if (oa !== ob) return oa ? 1 : -1;
       const ta = pTier(a.series), tb = pTier(b.series);
       if (ta !== tb) return (tb===-1?1:tb) - (ta===-1?-1:ta);   // P档位降序，档位-1(非P)放最后
       return b.wavg - a.wavg;
@@ -978,8 +1047,9 @@ function hoverParams(m) {
   const segs = [];
   if (m.size > 50) {
     // >50吋：进阶技术 / 分区档 / 原生刷新率 / 内存 / 抗反射 / 音响（六维，无分辨率）
-    const t = m.tech || '';
-    if (strongTech(t)) segs.push(t);
+    // 屏幕技术一律显示（统一名：LED / Mini LED / QD-Mini LED …），此前仅进阶技术显示，导致「有分区但无技术」的悬停信息缺项
+    const tn = f5TechNorm(m.tech || '');
+    if (tn) segs.push(tn);
     const pExact = m.part;   // 精确分区数（如 720、4048），无则空
     const hasExact = pExact != null && pExact !== '' && pExact !== '无' && Number(pExact) > 0;
     const pb = m.part_band || '';
@@ -1246,7 +1316,7 @@ function yearNote() {
     if (hsub) hsub.innerHTML = `图1 布局口径：<b>AVC 26W01–26W${wk} 累计 &gt;1000 台</b>（${list.length} 款 · ${serN} 个系列 · 格内数值为年累计）`;
   } else {
     if (note) note.innerHTML = `9 个尺寸（<b>60吋并入 55、100吋+ 并入 98吋+</b>）入选门槛 <b>${(D.meta && D.meta.fig1_window) || '近20周'} 主流&gt;1000 / 98吋+&gt;200 台</b>　格内数值与底色深浅均按<b>${(D.meta && D.meta.fig1_window) || '近20周'}销量</b>，入选 ${list.length} 款 / ${serN} 系列。`;
-    if (hsub) hsub.innerHTML = `图1 布局口径：<b>AVC ${(D.meta && D.meta.fig1_window) || '近20周'} 主流&gt;1000 / 98吋+&gt;200 台</b>（${list.length} 款 · ${serN} 个系列 · 格内数值为近20周）`;
+    if (hsub) hsub.innerHTML = `图1 布局口径：<b>AVC ${(D.meta && D.meta.fig1_window) || '近20周'} 主流&gt;1000 / 98吋+&gt;200 台</b>（${list.length} 款 · ${serN} 个系列 · 格内数值为${(D.meta && D.meta.fig1_window) || '近20周'}）`;
   }
 }
 
@@ -1264,7 +1334,7 @@ function renderFig2(list) {
     if (!g.has(b)) g.set(b, new Map());
     if (!g.get(b).has(s)) g.get(b).set(s, {n:0,v:0,arr:[]});
     const c = g.get(b).get(s);
-    c.n++; c.v += m.cum_vol; c.arr.push(m);
+    c.n++; c.v += dispVol(m); c.arr.push(m);
   }
   const belts = D.beltOrder.concat(['待补']).filter(b => g.has(b));
   const max = Math.max(1, ...[...g.values()].flatMap(r => [...r.values()].map(c => c.v)));
@@ -1279,7 +1349,7 @@ function renderFig2(list) {
       const bg = `rgb(${mix(110)},${mix(110)},${mix(110)})`;
       // 方案 A：品牌份额堆叠条（TOP3 + 其他），条色 = 品牌色
       const byB = new Map();
-      for (const m of c.arr) byB.set(m.brand, (byB.get(m.brand)||0) + m.cum_vol);
+      for (const m of c.arr) byB.set(m.brand, (byB.get(m.brand)||0) + dispVol(m));
       const bl = [...byB.entries()].sort((a,b2)=>b2[1]-a[1]);
       const top = bl.slice(0,3);
       const othV = bl.slice(3).reduce((s2,x)=>s2+x[1],0);
@@ -1303,6 +1373,14 @@ function renderFig2(list) {
 function bandVal(m, key) { return m[key] || '待补'; }
 /* 参数门槛（近20周 入选口径）：图3 主流>3000 / 98吋+>500；图4 ≤50吋 近20周>1000 */
 function gateVol(m) { const v20 = m.vol20||0; return m.size < 98 ? v20 > 3000 : v20 > 500; }
+/* 头部「图3／图4 共 N 款」：全局口径（不随品牌/清库筛选变化），与两图入池规则一致 */
+function syncParamN() {
+  const el = document.getElementById('paramN'); if (!el) return;
+  const base = (fig, m) => (!zeroSales9(m) || protEx(m)) && isClearShow(fig, m);
+  const b3 = M.filter(m => base(3, m) && m.size > 50 && (gateVol(m) || (isNew(m) && newGate(m))));
+  const b4 = M.filter(m => base(4, m) && m.size <= 50 && m.size !== 25 && ((m.vol20||0) > 1000 || (isNew(m) && newGate(m))));
+  el.textContent = b3.length + b4.length;
+}
 const hzKey = m => m.refresh_hz ? m.refresh_hz + 'Hz' : '待补';
 
 function toggleF(set, key) {
@@ -1345,11 +1423,11 @@ function colSortHZ(a,b) {
 /* 二轴网格单元格：同品牌型号折叠成一组；组头=品牌名+代表型号(销量第一)+数量 */
 function cellGroups(arr, showAnti, keyPrefix, set) {
   const bvol = new Map();
-  for (const m of arr) bvol.set(m.brand, (bvol.get(m.brand)||0) + m.cum_vol);
+  for (const m of arr) bvol.set(m.brand, (bvol.get(m.brand)||0) + dispVol(m));
   const brands = [...bvol.keys()].sort((a,b)=>bvol.get(b)-bvol.get(a));
   let h = '';
   for (const bn of brands) {
-    const garr = arr.filter(m=>m.brand===bn).sort((a,b)=>b.cum_vol-a.cum_vol);
+    const garr = arr.filter(m=>m.brand===bn).sort((a,b)=>dispVol(b)-dispVol(a));
     const rep = garr[0];
     const k = keyPrefix + '||' + bn;
     const open = set.has(k);
@@ -1428,6 +1506,11 @@ function renderFig3(list) {
   const noP = big.length - big.filter(m=>m.part_band).length;
   document.getElementById('fig3cnt').textContent =
     `${big.length} 款 >50吋主力型号 · 参数覆盖 ${big.length-noP} 款` + (noP ? ` · 待补 ${noP} 款` : '');
+  // 图3 说明中的款数/覆盖数改为与图内实际入池一致（近20周口径，含新品豁免）
+  const noHz = big.filter(m=>!m.refresh_hz).length;
+  const sn3 = (id,v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  sn3('f3noteN', big.length); sn3('f3noteP', big.length-noP); sn3('f3noteHz', big.length-noHz);
+  syncParamN();
   const tb = document.getElementById('fig3tools');
   if (tb) tb.innerHTML =
     `<span class="fbtn ${dim==='refresh'?'on':''}" id="f3d_refresh">分区 × 刷新率</span>
@@ -1493,6 +1576,13 @@ function renderFig4(list) {
   bindGroupHeads(4);
   const bx = document.getElementById('f4exp'); if (bx) bx.onclick = () => toggleAllGroups(4);
   document.getElementById('fig4cnt').textContent = `${sm.length} 款 ≤50吋（>1000 台）`;
+  // 图4 说明中的款数/覆盖数改为与图内实际入池一致（近20周口径，含新品豁免）
+  const sn4 = (id,v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  sn4('f4noteN', sm.length);
+  sn4('f4noteE', sm.filter(m=>m.energy).length);
+  sn4('f4noteM', sm.filter(m=>m.mem_band).length);
+  sn4('f4noteR', sm.filter(m=>m.res_band).length);
+  syncParamN();
   // 待补提示（动态真实覆盖，数据补齐后自动消失）：能效/内存视图分别统计
   const warnEl = document.getElementById('fig4warn');
   const dimLab = S.fig4 === 'energy' ? '能效等级' : '内存';
@@ -1521,6 +1611,7 @@ function bindCells() {
   document.querySelectorAll('.cell[data-series]').forEach(el => {
     el.onclick = () => {
       const k = el.dataset.brand+'|'+el.dataset.series+'|'+el.dataset.col;
+      if (!S.cmp && isMob()) { openCell(k); return; }   // 移动端：弹出该格全部型号参数
       if (S.open[k]) { delete S.open[k]; } else { S.open[k] = 1; }
       drawExp();
     };
@@ -1528,10 +1619,17 @@ function bindCells() {
   document.querySelectorAll('.cell[data-belt]').forEach(el => {
     el.onclick = () => {
       const k = 'B|'+el.dataset.belt+'|'+el.dataset.size;
+      if (!S.cmp && isMob()) { openCell(k); return; }   // 移动端：弹出该格全部型号参数
       if (S.open[k]) { delete S.open[k]; } else { S.open[k] = 1; }
       drawExp();
     };
   });
+  // 移动端：图3/图4 型号卡点击 → 参数详情（对比模式仍走下方文档级委托选中）
+  if (isMob() && !S.cmp) {
+    document.querySelectorAll('.mc[data-id]').forEach(el => {
+      el.onclick = e => { e.stopPropagation(); openSpec(+el.dataset.id); };
+    });
+  }
   // 型号加入对比：由 buildMisc 里的 document 级事件委托统一处理（见委托），
   // 确保对比模式下新展开格子生成的型号卡也能选中，实现全局型号可对比。
 }
@@ -1642,7 +1740,7 @@ function f5MemPlain(mem) {
 function exportF5Csv(list) {
   if (!list.length) { alert('当前选中格子内没有可导出的型号'); return; }
   const ts = F5._tiers || {has:false, kmeans:[]};
-  const cols = ['品牌','型号/产品名','尺寸吋','累计销量','均价','配置分','配置档','屏幕技术',`近8周销量(26W32-39)`,'原生刷新率Hz','控光分区','内存','抗反射','音响'];
+  const cols = ['品牌','型号/产品名','尺寸吋','累计销量','均价','配置分','配置档','屏幕技术',`近8周销量(${W8_LAB})`,'原生刷新率Hz','控光分区','内存','抗反射','音响'];
   const val = (m, k) => {
     const w = ((m.gro||{}).w8||[]).reduce((s,v)=>s+v,0);
     const hits = {
@@ -1654,7 +1752,7 @@ function exportF5Csv(list) {
       '配置分': f5NoScore(m) ? '待补' : f5Score(m) + '/100',
       '配置档': f5NoScore(m) ? '待补' : f5TierOf(f5Score(m), ts).label,
       '屏幕技术': f5TechPlain(m),
-      '近8周销量(26W32-39)': w,
+      [`近8周销量(${W8_LAB})`]: w,
       '原生刷新率Hz': m.refresh_hz != null && String(m.refresh_hz).trim()!=='' ? String(m.refresh_hz).replace(/Hz$/i,'') + 'Hz' : '待补',
       '控光分区': m.part != null && m.part!=='' ? m.part : (m.part_band ? (m.part_band==='无分区' ? '无' : m.part_band) : '待补'),
       '内存': f5MemPlain(m.mem),
@@ -1843,20 +1941,31 @@ function rankIdx(k, m) {
 function doCompare() {
   const sel = S.sel.map(id => M[id]);
   const keys = ['size','cum_vol','avg_price','price_belt','tech']
-    .concat(sel.some(m=>m.size>50) ? ['part','refresh','mem','anti'] : [])
+    .concat(sel.some(m=>m.size>50) ? ['part','refresh','mem','anti','audio'] : [])
     .concat(sel.some(m=>m.size<=50) ? ['res','mem','energy'] : []);
   const seen = new Set(); const ks = keys.filter(k => !seen.has(k) && seen.add(k));
   const LAB = {size:'尺寸', cum_vol:'累计销量', avg_price:'均价', price_belt:'价格带', tech:'屏幕技术',
-    part:'控光分区', refresh:'刷新率', mem:'内存', anti:'抗反射', res:'分辨率', energy:'能效等级'};
+    part:'控光分区', refresh:'刷新率', mem:'内存', anti:'抗反射', audio:'声道', res:'分辨率', energy:'能效等级'};
   const noColor = new Set(['avg_price','price_belt','size']);
-  let h = '<table class="ctab"><tr><th>指标</th>' + sel.map(m =>
-    `<th style="border-top:3px solid ${CO[m.brand]}">${m.brand}<br>${m.model}<br><span style="font-weight:400;color:#8b95a3">${m.size}吋</span></th>`).join('') + '</tr>';
+  let h = '<table class="ctab"><tr><th>指标</th>' + sel.map(m => {
+    // 有映射产品名的型号（雷鸟/Vidda/小米/红米）：型号栏主标题显示产品名，原型号放在副行
+    const pn = ((D.useProduct || []).indexOf(m.brand) >= 0 && m.product_name) ? m.product_name : '';
+    const main = pn || m.model;
+    const sub = pn ? `${m.model} · ${m.size}吋` : `${m.size}吋`;
+    return `<th style="border-top:3px solid ${CO[m.brand]}">${m.brand}<br>${main}<br><span style="font-weight:400;color:#8b95a3">${sub}</span></th>`;
+  }).join('') + '</tr>';
   for (const k of ks) {
     const vals = sel.map(m => {
       if (k === 'size') return m.size;
       if (k === 'cum_vol') return m.cum_vol;
       if (k === 'avg_price') return m.avg_price;
       if (k === 'price_belt') return m.price_belt || '待补';
+      if (k === 'refresh') return m.refresh_hz || null;
+      // 分区：0 / '无' / '无分区' 均为「无分区」，不能按 falsy 当待补
+      if (k === 'part') {
+        if (m.part != null && m.part !== '') return (m.part === 0 || m.part === '无') ? '无' : String(m.part);
+        return m.part_band === '无分区' ? '无' : null;
+      }
       return m[k] || null;
     });
     h += `<tr><td class="lab">${LAB[k]}</td>`;
@@ -1879,6 +1988,7 @@ function doCompare() {
       else if (k === 'cum_vol') txt = fmt(v)+'台';
       else if (k === 'avg_price') txt = '¥'+v;
       else if (k === 'size') txt = v+'吋';
+      else if (k === 'refresh') txt = v+'Hz';
       else txt = v;
       h += `<td class="${cls}">${txt}</td>`;
     });
@@ -1910,13 +2020,111 @@ document.getElementById('diffOnly').onchange = e => {
   });
 };
 
+/* ===== 移动端：点击格子 / 型号卡 → 底部抽屉展示参数（替代桌面 hover title） ===== */
+function isMob(){ return window.matchMedia('(max-width:768px)').matches; }
+function openSheet(title, html, cmpId){
+  document.getElementById('msTitle').textContent = title;
+  document.getElementById('msBody').innerHTML = html;
+  document.getElementById('msBody').scrollTop = 0;
+  const fab = document.getElementById('msFab');
+  if (cmpId != null) {
+    fab.style.display = '';
+    const inSel = S.sel.indexOf(cmpId) >= 0;
+    const b = document.getElementById('msAddCmp');
+    b.textContent = inSel ? '移出对比' : '加入对比';
+    b.style.background = inSel ? '#fee2e2' : '';
+    b.style.color = inSel ? '#b91c1c' : '';
+    b.onclick = () => { inSel ? removeCmp(cmpId) : addCmp(cmpId); };
+  } else fab.style.display = 'none';
+  document.getElementById('mmask').classList.add('show');
+  document.getElementById('msheet').classList.add('show');
+}
+function closeSheet(){
+  document.getElementById('mmask').classList.remove('show');
+  document.getElementById('msheet').classList.remove('show');
+}
+function addCmp(id){
+  if (!S.cmp) {
+    S.cmp = true;
+    document.getElementById('cmpBtn').classList.add('on');
+    document.getElementById('cmpBar').classList.add('show');
+    document.body.classList.add('cmpOn');
+  }
+  if (S.sel.indexOf(id) < 0) {
+    if (S.sel.length >= 8) { alert('最多对比 8 个型号'); return; }
+    S.sel.push(id);
+  }
+  closeSheet(); renderAll(); renderCmpBar();
+}
+function removeCmp(id){ S.sel = S.sel.filter(x => x !== id); closeSheet(); renderAll(); renderCmpBar(); }
+// 与 drawExp 相同的取数口径：图1 = 品牌|系列|尺寸列；图2 = B|价格带|尺寸档
+function cellArrOf(k){
+  if (k.indexOf('B|') === 0) {
+    const p = k.split('|');
+    return figList(2).filter(m => m.fig1_ok && beltOf(m) === p[1] && fig2ColOf(m) === p[2]);
+  }
+  const p = k.split('|');
+  return figList(1).filter(m => m.fig1_ok && m.brand === p[0] && m.series === p[1] && String(m.fig1_col) === p[2]);
+}
+function openCell(k){
+  const arr = cellArrOf(k).sort((a,b) => b.cum_vol - a.cum_vol);
+  const p = k.split('|');
+  const head = k.indexOf('B|') === 0 ? `${p[1]} 价格带 · ${p[2]}` : `${p[0]} ${p[1]} · ${D.fig1Lab[String(p[2])] || (p[2]+'吋')}`;
+  const html = arr.map(m => {
+    const c = CO[m.brand] || '#888';
+    return `<div class="msrow" data-id="${m.id}">
+      <div class="r1"><span class="dt" style="background:${c}"></span>${m.brand} ${shortName(m)}<span class="sub">${m.size}吋 · ${volLabel()} ${fmt(dispVol(m))} 台 · 均价 ¥${m.avg_price}</span></div>
+      <div class="r3">${hoverParams(m) || '参数待补'}</div>
+    </div>`;
+  }).join('');
+  openSheet(`${head} · ${arr.length} 款`, html || '<div class="msrow">暂无型号</div>');
+  document.getElementById('msBody').querySelectorAll('.msrow[data-id]').forEach(el => {
+    el.onclick = () => openSpec(+el.dataset.id);
+  });
+}
+// 单型号完整参数
+function openSpec(id){
+  const m = M[id];
+  if (!m) return;
+  const hz = m.refresh_hz ? m.refresh_hz + 'Hz' : '待补';
+  const rows = [
+    ['品牌 / 系列', `${m.brand} / ${m.series || '待补'}`],
+    ['型号', m.model],
+    ['产品名', m.product_name || '—'],
+    ['尺寸', m.size + '吋'],
+    ['累计销量', fmt(m.cum_vol) + ' 台'],
+    ['均价', '¥' + (m.avg_price || '待补')],
+    ['价格带', m.price_belt || '待补'],
+    ['屏幕技术', m.tech || '待补'],
+    ['控光分区', (m.part === 0 || m.part === '无') ? '无' : (m.part != null && m.part !== '' ? `${m.part}（${m.part_band || partLabel('待补')}）` : (m.part_band || '待补'))],
+    ['刷新率', hz],
+    ['内存', m.mem || '待补'],
+    ['抗反射', m.anti || '待补'],
+    ['分辨率', m.res || m.res_band || '待补'],
+    ['能效', m.energy || (m.size > 50 ? '不查（>50吋）' : '待补')],
+    ['音响', m.audio || '待补'],
+    ['近8周(' + W8_LAB + ')', (m.gro && m.gro.w8 || []).join(' / ') || '—'],
+  ];
+  const html = '<table class="mspec">' + rows.map(r => `<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('') + '</table>';
+  openSheet(`${m.brand} ${shortName(m)} ${m.size}吋`, html, m.id);
+}
+
 loadHash(); buildMisc(); buildFigSizes(3); buildFigSizes(4); renderAll();
+/* 移动端抽屉：关闭 / 遮罩 / 图5 左栏折叠 */
+document.getElementById('msClose').onclick = closeSheet;
+document.getElementById('mmask').onclick = closeSheet;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+document.getElementById('f5colBtn').onclick = function(){
+  const w = document.querySelector('.f5wrap');
+  const coll = w.classList.toggle('coll');
+  this.textContent = coll ? '▶ 展开筛选' : '◀ 收起筛选';
+};
 yearNote();   // 顶部 sub + 图1 note 文案与当前口径（近20周 / 年累计）同步
 
 /* ============================ 图5 单产品定位分析 ============================ */
 // 尺寸档位（仅 >50 吋）
 const F5SZ = [['55','55'],['65','65'],['75','75'],['85','85'],['98+','98+']];
-const F5SZ_OF = m => { const s = m.size||0; return s<=60?'55':s<=69?'65':s<=79?'75':s<=92?'85':'98+'; };
+const F5SZ_OF = m => { const s = m.size||0; if (s >= 98) return '98+'; return (s===55||s===65||s===75||s===85) ? String(s) : null; };   // 仅取 55/65/75/85 标准尺寸，60/70/78 等合并尺寸剔除
 // 价位段：12 档（按每款型号均价 avg_price 精确定档；3000-4999 拆 3000-3999/4000-4999，5000-6999 拆 5000-5999/6000-6999）
 const F5PR = ['<1999','2000-2999','3000-3999','4000-4999','5000-5999','6000-6999','7000-7999','8000-8999','9000-9999','10000-12999','13000-15999','16000+'];
 // 按均价落档；均价缺失/为 0 返回 null（不归类）
@@ -1938,9 +2146,9 @@ const F5PR_OF = m => {
 };
 // 图5 门槛：仅保留 >50 吋；近20周 98吋+(≥98) >200 台，其他 >1000 台。新品豁免此门槛（用统一新品门槛）
 const F5_GT = m => { const s = m.size||0, v20 = m.vol20||0; return s >= 98 ? (v20 > 200) : (v20 > 1000); };
-// 近8周0销量排除（持续生效）：近8周 w8 (26W32-39) 全部为 0 的型号从图5移除（新品豁免，改用近4周在售判断）
+// 近8周0销量排除（持续生效）：近8周 w8（滚动窗口）全部为 0 的型号从图5移除（新品豁免，改用近4周在售判断）
 const f5ZeroSales = m => { const w=(m.gro||{}).w8||[]; return w.length && w.every(v=>!v); };
-const F5POOL = M.filter(m => (m.size||0) > 50 && (F5_GT(m) || (isNew(m)&&newGate(m)) || f5Guard(m)) && F5PR_OF(m) && (!f5ZeroSales(m) || (isNew(m)&&newActive(m)) || f5Guard(m)));   // 图5 型号池：均价无法归档或近8周0销量不入池；新品与保护期豁免门槛与0销量
+const F5POOL = M.filter(m => F5SZ_OF(m) && (m.size||0) > 50 && (F5_GT(m) || (isNew(m)&&newGate(m)) || f5Guard(m)) && F5PR_OF(m) && (!f5ZeroSales(m) || (isNew(m)&&newActive(m)) || f5Guard(m)));   // 图5 型号池：仅 55/65/75/85/98+ 标准尺寸；均价无法归档或近8周0销量不入池；新品与保护期豁免门槛与0销量
 const F5 = {
   b: new Set(D.brands),                 // 图5 独立品牌筛选
   sz: null,                             // 目标产品尺寸档（展示用，多规格时置 ''）
@@ -2066,7 +2274,7 @@ function f5Grid() {
   const buckets = f5Buckets();
   const map = buckets.map;
   const F5VIS = F5POOL.filter(m => isClearShow(5, m) && searchHit(m));
-  // 格的销量 + 近8周趋势（格内机型逐周销量汇总，26W32-39）
+  // 格的销量 + 近8周趋势（格内机型逐周销量汇总，滚动8周窗口）
   const volM = new Map(), fM = new Map(), lM = new Map();
   F5VIS.forEach(m => { if (!F5.b.has(m.brand)) return;
     const k = F5SZ_OF(m)+'||'+F5PR_OF(m);
@@ -2074,8 +2282,8 @@ function f5Grid() {
     volM.set(k,(volM.get(k)||0)+m.cum_vol);
     const w8 = (m.gro||{}).w8 || [];
     if (w8.length) {
-      const f = w8.slice(0,4).filter(v=>v>0).reduce((s,x)=>{s+=x;return s},0); // 26W32-35
-      const l = w8.slice(4).filter(v=>v>0).reduce((s,x)=>{s+=x;return s},0);   // 26W36-39
+      const f = w8.slice(0,4).filter(v=>v>0).reduce((s,x)=>{s+=x;return s},0); // 前4周
+      const l = w8.slice(4).filter(v=>v>0).reduce((s,x)=>{s+=x;return s},0);   // 后4周
       fM.set(k,(fM.get(k)||0)+f);
       lM.set(k,(lM.get(k)||0)+l);
     }
@@ -2301,13 +2509,14 @@ function f5Deep(list, locLb){
 
   // 1) 主导品牌（按销量）
   const bs = {};
-  list.forEach(m=>{ bs[m.brand]=(bs[m.brand]||0)+m.cum_vol; });
-  const bsA = Object.entries(bs).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const bc = {};   // 各品牌在该格的 SKU 数
+  list.forEach(m=>{ bs[m.brand]=(bs[m.brand]||0)+m.cum_vol; bc[m.brand]=(bc[m.brand]||0)+1; });
+  const bsA = Object.entries(bs).sort((a,b)=>b[1]-a[1]);
   const bmax = bsA[0][1]||1;
   H.push(`<div class="dsec"><div class="dt">① 主导品牌（按销量）</div>`);
   H.push('<div class="bwrap">'+bsA.map(b=>{
     const p = Math.round(b[1]/vol*100);
-    return `<div class="drow"><span class="dbn">${b[0]}</span><span class="dbar" style="--w:${Math.max(2,(b[1]/bmax)*100)}%"></span><span class="dbv">${fmt(b[1])}台 · ${p}%</span></div>`;
+    return `<div class="drow"><span class="dbn">${b[0]}</span><span class="dbk">${bc[b[0]]}款</span><span class="dbar" style="--w:${Math.max(2,(b[1]/bmax)*100)}%"></span><span class="dbv">${fmt(b[1])}台 · ${p}%</span></div>`;
   }).join('')+'</div></div>');
 
   // 2+4) 主导产品分析（文字，无表格：头部销量占比 + TOP10 配置分配）
@@ -2327,7 +2536,7 @@ function f5Deep(list, locLb){
     const w=(m.gro||{}).w8||[]; const fW=w.slice(0,4).reduce((a,b)=>a+(b||0),0), lW=w.slice(4).reduce((a,b)=>a+(b||0),0);
     if(!(fW>0 && lW>0 && (lW-fW)/fW>=0.20)) return null;
     return {m, r:(lW-fW)/fW}; }).filter(Boolean).sort((a,b)=>b.r-a.r).slice(0,6);
-  H.push(`<div class="dsec"><div class="dt">③ 近8周增长表现（W36-39 vs W32-35 ≥20%）</div>`);
+  H.push(`<div class="dsec"><div class="dt">③ 近8周增长表现（${W4B_LAB} vs ${W4A_LAB} ≥20%）</div>`);
   if (!grows.length) H.push(`<div class="gm">该格近8周无增长型号，切入更偏防守。</div>`);
   else H.push('<div class="gm">'+grows.map(g=>`<span class="gchip">${f5pmLabel(g.m)}<b>↑${f5pct(g.r)}</b></span>`).join('')+'</div>');
   H.push('</div>');
@@ -2368,13 +2577,13 @@ function fmtN(x) {
   if (x==null) return '<span class="na">待补</span>';
   return Number(x).toLocaleString('en-US');
 }
-// 近8周微型柱状图：m.gro.w8 (26W32-39)，柱高按片内最大销量归一
+// 近8周微型柱状图：m.gro.w8（滚动8周窗口），柱高按片内最大销量归一
 const _w8max = (() => { let mx = 1; F5POOL.forEach(m => { const w=(m.gro||{}).w8||[]; w.forEach(v=>{ if(v>mx) mx=v; }); }); return mx; })();
 // 高价位例外档：55吋≥5000 / 65吋≥6000 / 75吋≥7000 / 85吋≥9000 / 98吋+≥16000（按均价）
 function f5Excp(m){ const s=m.size||0, p=m.avg_price||0; const z=F5SZ_OF(m);
   if(z==='55') return p>=5000; if(z==='65') return p>=6000; if(z==='75') return p>=7000;
   if(z==='85') return p>=9000; return p>=16000; }
-// 清库判定（近8周 w8=26W32-39）：合计 <阈值 或 连续≥4周单周 <阈值；例外档阈值10，普通100
+// 清库判定（近8周 w8 = 滚动8周窗口）：合计 <阈值 或 连续≥4周单周 <阈值；例外档阈值10，普通100
 function f5Clear(m){
   const w=(m.gro||{}).w8||[]; if(!w.length) return null;
   if(protEx(m)) return null;   // 新品+保护期豁免清库打标
@@ -2405,9 +2614,9 @@ function f5Spark(m) {
   const flat = w.every(v=>!v);   // 近8周全为0 → 渲染扁平灰条，保持柱状图形态
   const priceTxt = m.avg_price ? ` · 均价 ¥${m.avg_price}` : '';
   const bars = w.map((v,idx) => {
-    if (v<=0) return `<i class="z" style="height:0;min-height:0;background:transparent" title="26W${29+idx}: 无销量"></i>`;  // 0销量周 → 留空位，不画柱
+    if (v<=0) return `<i class="z" style="height:0;min-height:0;background:transparent" title="26W${_w8Start+idx}: 无销量"></i>`;  // 0销量周 → 留空位，不画柱
     const h = Math.max(2, Math.round((v/_w8max)*80));
-    return `<i title="26W${29+idx}: ${v}台${priceTxt}" style="height:${h}px"${flat?' class="z"':''}></i>`;
+    return `<i title="26W${_w8Start+idx}: ${v}台${priceTxt}" style="height:${h}px"${flat?' class="z"':''}></i>`;
   }).join('');
   const clTxt = cl ? `<em class="f5clr" title="清库：${cl.reason}${cl.ex?`（高价位例外，阈值${cl.T}台）`:''}">清库</em>` : '';
   return `${clTxt}<span class="f5spark${flat?' flat':''}"${flat?' title="近8周无销量"':''}>${bars}</span>`;
@@ -2417,7 +2626,7 @@ function f5Draw() {
   const list = F5POOL.filter(m => F5.b.has(m.brand) && F5.cells.has(F5SZ_OF(m)+'||'+F5PR_OF(m)) && isClearShow(5, m));
   const n = list.length;
   const vol = list.reduce((s,m)=>s+m.cum_vol,0);
-  // 近8周趋势：格内机型逐周销量汇总 26W32-39，后4周(36-39)相对前4周(32-35)
+  // 近8周趋势：格内机型逐周销量汇总（滚动8周窗口），后4周相对前4周
   const t8 = [0,0,0,0,0,0,0,0];
   list.forEach(m => { const w=(m.gro||{}).w8||[]; w.forEach((v,i)=>{ t8[i]+=(v||0); }); });
   const fW = t8.slice(0,4).reduce((a,b)=>a+b,0), lW = t8.slice(4).reduce((a,b)=>a+b,0);
@@ -2454,7 +2663,7 @@ function f5Draw() {
     {k:'brand',t:'品牌'},{k:'model',t:'型号/产品名',f:m=>shortName(m)},{k:'size',t:'尺寸'},
     {k:'cum_vol',t:`26W1-W${WE}累计销量`,fmt:m=>fmtN(m.cum_vol)},{k:'avg_price',t:'均价',fmt:m=>'¥'+m.avg_price},
     {k:'score',t:'配置档',flt:true},
-    {k:'trend',t:`近8周趋势`,f:m=>f5Spark(m)},
+    {k:'trend',t:`近8周趋势(${W8_LAB})`,f:m=>f5Spark(m)},
     {k:'tech',t:'屏幕技术',flt:true},{k:'part',t:'分区',flt:true},{k:'refresh',t:'原生刷新率',flt:true},
     {k:'anti',t:'抗反射',flt:true},{k:'mem',t:'内存',flt:true},{k:'audio',t:'音响',flt:true},
   ];
@@ -2522,7 +2731,7 @@ function f5Draw() {
       if (c2.k==='trend') return `<td>${f5Spark(m)}</td>`;
       if (c2.k==='avg_price') return `<td>¥${m.avg_price}</td>`;
       if (c2.k==='score') { if(f5NoScore(m)) return `<td><span class="na">待补</span></td>`; const sc=f5Score(m); const tg=f5TierOf(sc,tiers); return `<td><span class="f5tier ${tg.cls}" title="配置分 ${sc}/100">${tg.label} ${sc}</span></td>`; }
-      if (c2.k==='part') { const pv = m.part!=null && m.part!=='' ? m.part : (m.part_band ? (m.part_band==='无分区' ? '无' : m.part_band) : ''); return `<td>${pv ? pv : '<span class="na">待补</span>'}</td>`; }
+      if (c2.k==='part') { const pv = m.part!=null && m.part!=='' ? (m.part===0 ? '无' : m.part) : (m.part_band ? (m.part_band==='无分区' ? '无' : m.part_band) : ''); return `<td>${(pv===''||pv==null) ? '<span class="na">待补</span>' : pv}</td>`; }
       if (c2.k==='refresh') return `<td>${f5Hz(m.refresh_hz)}</td>`;
       if (c2.k==='mem') return `<td>${memFmt(m.mem)}</td>`;
       if (c2.k==='tech') return `<td>${f5Tech(m)}</td>`;
@@ -2630,19 +2839,8 @@ def build_html():
     ser1_n = len({m["series"] for m in g1})
     total1_v = sum(m["cum_vol"] for m in g1)
 
-    def _gate(m):
-        return m["cum_vol"] > 5000 if m["size"] < 98 else m["cum_vol"] > 1000
-    g3 = [m for m in models if m["size"] > 50 and _gate(m)]
-    g4 = [m for m in models if m["size"] <= 50 and m["cum_vol"] > 1000]
-    param_n = len(g3) + len(g4)
     total_v = sum(m["cum_vol"] for m in models)
-    # 图4 维度覆盖（真实口径，替代 v3 时代「能效全缺」的过时文案）
-    e_cov = sum(1 for m in g4 if m.get("energy"))
-    m_cov = sum(1 for m in g4 if m.get("mem_band"))
-    r_cov = sum(1 for m in g4 if m.get("res_band"))
-    # 图3 参数覆盖
-    p_cov = sum(1 for m in g3 if m.get("part_band"))
-    hz_cov = sum(1 for m in g3 if m.get("refresh_hz"))
+    # 图3/图4 的款数与参数覆盖数、顶部合计款数，统一由前端按图内实际入池（近20周口径）计算，避免静态口径与图内不一致
     # footer 动态数字
     n60 = sum(1 for m in models if m["size"] == 60)
     mi_f1 = sum(1 for m in g1 if m["brand"] in ("小米", "红米"))
@@ -2660,11 +2858,14 @@ def build_html():
 <div class="wrap">
 
 <header>
-  <h1>8品牌电视定位布局报告 <span class="gentime">更新时间：{datetime.datetime.now().strftime('%Y-%m-%d %H:%M')}</span></h1>
+  <div class="hdtop">
+    <h1>8品牌电视定位布局报告 <span class="gentime">更新时间：{datetime.datetime.now().strftime('%Y-%m-%d %H:%M')}</span></h1>
+    <a class="hdlink" href="https://rebecc2-cc.github.io/tv-brand-position-1029/" target="_blank" rel="noopener">8品牌定位分析 →</a>
+  </div>
   <div class="sub">
     <span id="hdSub1">图1 布局口径：<b>AVC {META['fig1_window']} 主流&gt;1000 / 98吋+&gt;200 台</b>（{n1} 款 · {ser1_n} 个系列）</span>　
     销量口径：<b>AVC 26W01–26W{META['week_end']} 累计</b>（全量 {n} 款 · 累计 {total_v/10000:.1f} 万台）　
-    图3／图4 门槛（近20周）：图3 &gt;50吋 主流&gt;3000 / 98吋+&gt;500 台；图4 ≤50吋 &gt;1000 台（共 {param_n} 款）
+    图3／图4 门槛（近20周）：图3 &gt;50吋 主流&gt;3000 / 98吋+&gt;500 台；图4 ≤50吋 &gt;1000 台（共 <span id="paramN">—</span> 款）
   </div>
 </header>
 
@@ -2707,7 +2908,7 @@ def build_html():
     <span class="btn mini" id="fig2exp">⊕ 展开全部</span></h2>
   <div class="fig-brand" id="fig2brand"></div>
   <div class="note">行 = 12 档均价带（左闭右开），列 = 尺寸（<b>98-100吋与100吋以上合并为「98吋+」</b>）。
-    格内 = 累计销量与型号数，底部色条 = <b>品牌份额（TOP3 + 其他）</b>，悬停看全部品牌明细。
+    格内 = 销量（默认近20周，开启「年累计」后随口径切换）与型号数，底部色条 = <b>品牌份额（TOP3 + 其他）</b>，悬停看全部品牌明细。
     点击格子展开型号，面板顶部<b>品牌 chips 可筛选</b>（多选，只作用于本格）。</div>
   <div class="scroll" id="fig2body"></div>
   <div class="legend"><span id="fig2cnt"></span></div>
@@ -2724,7 +2925,7 @@ def build_html():
     <span class="lg"><i style="background:#f6f7f9;border:1px dashed #c9cfd8"></i>待补</span>
   </div>
   <div class="note">行 = 控光分区档（高档按分区数细分：<b>三千级／四千-七千级／八千级+</b>），列 = <b>刷新率</b>（120Hz 与 132Hz 合并为 120-132Hz；165Hz 与 170Hz 合并为 165-170Hz；余 60／144／150／180Hz）。
-    芯片左色条 = 品牌色，芯片底色 = 内存档，徽章 = 抗反射（AG／LR）+ 屏幕技术（Mini LED／QD-MiniLED／SQD-MiniLED／RGB-MiniLED／QLED 等进阶技术显示原名并高亮，普通液晶统一示作 LED）。门槛（近20周）：&gt;50吋 主流&gt;3000台、98吋+&gt;500台（{len(g3)} 款；分区已覆盖 {p_cov} 款、刷新率已覆盖 {hz_cov} 款，其余「待补」占位）。</div>
+    芯片左色条 = 品牌色，芯片底色 = 内存档，徽章 = 抗反射（AG／LR）+ 屏幕技术（Mini LED／QD-MiniLED／SQD-MiniLED／RGB-MiniLED／QLED 等进阶技术显示原名并高亮，普通液晶统一示作 LED）。门槛（近20周）：&gt;50吋 主流&gt;3000台、98吋+&gt;500台（<span id="f3noteN">—</span> 款；分区已覆盖 <span id="f3noteP">—</span> 款、刷新率已覆盖 <span id="f3noteHz">—</span> 款，其余「待补」占位）。</div>
   <div id="fig3tools" class="ftools"></div>
   <div class="scroll" id="fig3body"></div>
   <div class="legend"><span id="fig3cnt"></span></div>
@@ -2734,8 +2935,8 @@ def build_html():
   <h2>图4　小尺寸配置图（≤50吋）</h2>
   <div class="fig-brand" id="fig4brand"></div>
   <div class="fig-brand" id="fig4size"></div>
-  <div class="note">行 = 能效（一／二级）或内存档，列 = 分辨率（4K／1080P／WXGA）。门槛：≤50吋且 &gt; 1000 台（{len(g4)} 款）。
-    当前覆盖：能效 {e_cov} 款、内存 {m_cov} 款、分辨率 {r_cov} 款，其余以「待补」占位。</div>
+  <div class="note">行 = 能效（一／二级）或内存档，列 = 分辨率（4K／1080P／WXGA）。门槛：≤50吋且 &gt; 1000 台（<span id="f4noteN">—</span> 款）。
+    当前覆盖：能效 <span id="f4noteE">—</span> 款、内存 <span id="f4noteM">—</span> 款、分辨率 <span id="f4noteR">—</span> 款，其余以「待补」占位。</div>
   <div class="warn" id="fig4warn" style="display:none"></div>
   <div id="fig4tools" class="ftools"></div>
   <div class="scroll" id="fig4body"></div>
@@ -2746,7 +2947,8 @@ def build_html():
   <h2>图5　产品定位分析</h2>
   <div class="fig-brand" id="fig5brand"></div>
   <div class="note">以「尺寸 × 价位段」为竞争地图，定位<b>你的某一款产品</b>落点（仅分析 <b>&gt;50 吋</b>大屏市场），看它吃哪种市场机会（<b>扎堆卷 / 看增长 / 找空白</b>）再下钻对标。
-    格色 = 该位置拥挤度（过门槛型号数，自动分桶），蓝标 = 该格近8周销量上升（后4周 vs 前4周增长≥20%），红/深色格 = 已选中的目标落点（<b>点击可多选，再点取消</b>）。门槛（近20周）：<b>98吋+ &gt;200 台、其他尺寸 &gt;1000 台</b>。趋势口径：AVC 26W35–42 逐周销量。</div>
+    格色 = 该位置拥挤度（过门槛型号数，自动分桶），蓝标 = 该格近8周销量上升（后4周 vs 前4周增长≥20%），红/深色格 = 已选中的目标落点（<b>点击可多选，再点取消</b>）。门槛（近20周）：<b>98吋+ &gt;200 台、其他尺寸 &gt;1000 台</b>。格内台数 = 26年累计销量。趋势口径：AVC 26W{META['week_end']-7}–{META['week_end']} 逐周销量。</div>
+  <div class="f5collapse"><button class="btn mini" id="f5colBtn" title="向左收起左侧筛选栏">◀ 收起筛选</button></div>
   <div class="f5wrap">
     <div class="f5left">
       <div class="f5card">
@@ -2798,6 +3000,13 @@ def build_html():
   数据来源：AVC 26W01–W{META['week_end']} 明细（入选门槛近20周 {META['fig1_window']}）· 系列划分与型号参数取自《海信TCL产品布局分析》　|　
   生成于 {today}　|　60吋（{n60} 款）并入 55吋列；27吋（非电视尺寸档）已在数据阶段剔除；小米／红米（图1 入选 {mi_f1} 款）参数待补，补齐后自动生效
 </footer>
+</div>
+
+<div class="mmask" id="mmask"></div>
+<div class="msheet" id="msheet">
+  <div class="mshd"><span class="mst" id="msTitle"></span><span class="msx" id="msClose">✕</span></div>
+  <div class="msbd" id="msBody"></div>
+  <div class="mfab" id="msFab" style="display:none"><button class="btn" id="msAddCmp">加入对比</button></div>
 </div>
 
 <div id="cmpBar">

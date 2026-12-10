@@ -1283,7 +1283,7 @@ function renderFig1(list) {
       const shown = arr.slice(0, F1_MAXROWS);
       const more = arr.length > F1_MAXROWS ? `<div class="m-more">还有 ${arr.length-F1_MAXROWS} 款</div>` : '';
       h += `<td><div class="cell f1" style="background:${bg};color:${fg}" data-brand="${r.brand}" data-series="${r.series}" data-col="${col}">
-        <div class="m-list"><span class="m-count">${arr.length}个</span>
+        <div class="m-list">
         ${shown.map(m=>{
           const cl1 = isClear9(m);
           const clT = cl1 ? '清库:'+cl1.reason+(cl1.ex?'（高价位例外，阈值'+cl1.T+'台）':'') : '';

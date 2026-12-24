@@ -95,6 +95,19 @@ for i, m in enumerate(models):
     m["id"] = i
 print(f"载入 {len(models)} 款型号  (AVC 26W01-26W{META['week_end']:02d} / 图1 窗口 {META['fig1_window']})")
 
+# ============ 映射品牌产品名校验（只读，仅打印不一致清单） ============
+try:
+    import check_mapping
+    _bad = check_mapping.audit(models)
+    if _bad:
+        print(f"[映射校验] ⚠ {len(_bad)} 处与映射表不一致（未自动修改，请确认）")
+        for _b, _mo, _cur, _exp in _bad:
+            print(f"  {_b} {_mo}: 当前「{_cur}」/ 映射表「{_exp}」")
+    else:
+        print("[映射校验] 通过：映射品牌产品名与映射表全部一致")
+except Exception as _e:
+    print(f"[映射校验] 跳过（{_e}）")
+
 # ============ 拼音首字母（搜索用，覆盖数据中出现的全部汉字） ============
 PY = {
     "一":"y","东":"d","中":"z","京":"j","他":"t","代":"d","信":"x","光":"g",

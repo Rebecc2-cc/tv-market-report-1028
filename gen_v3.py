@@ -1024,6 +1024,9 @@ function seriesRows(list) {
       if (ta !== tb) return (tb===-1?1:tb) - (ta===-1?-1:ta);   // P档位降序，档位-1(非P)放最后
       return b.wavg - a.wavg;
     }
+    // 所有品牌：「其他」系列固定排该品牌最后一行
+    const oa2 = a.series === '其他', ob2 = b.series === '其他';
+    if (oa2 !== ob2) return oa2 ? 1 : -1;
     if (RANK[a.brand]) {
       // 「其他」= 归并/未分类系列，固定排该品牌最后；其余按手工固定顺序 RANK
       const rankOf = s => s === '其他' ? Infinity : (RANK[a.brand][s] ?? 999);

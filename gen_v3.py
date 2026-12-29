@@ -300,6 +300,8 @@ td{padding:0;vertical-align:top;}
 .mc .mnm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;min-width:0;}
 .mc .jdlink{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:3px;background:#e1251b;color:#fff;font-size:9px;font-weight:700;text-decoration:none;line-height:1;margin-left:3px;}
 .mc .jdlink:hover{background:#b81b13;}
+.m-row .jdlink{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:12px;height:12px;border-radius:2px;background:#e1251b;color:#fff;font-size:8px;font-weight:700;text-decoration:none;line-height:1;margin-left:2px;vertical-align:middle;}
+.m-row .jdlink:hover{background:#b81b13;}
 .mc .mbot{font-size:9.5px;color:#8b95a3;display:flex;gap:4px;align-items:center;white-space:nowrap;overflow:hidden;}
 .mc .badge{font-size:8.5px;padding:0 3px;border-radius:2px;background:#000;color:#fff;font-weight:600;flex-shrink:0;}
 .mc .badge.tech{background:#f0f2f5;color:#8b95a3;font-weight:500;white-space:nowrap;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;max-width:64px;}
@@ -1318,7 +1320,7 @@ function renderFig1(list) {
           const clB = cl1 ? `<i class="m-clr" title="${clT.replace(/"/g,'&quot;')}">清库</i>` : '';
           const ngB = isNew(m) ? '<i class="m-ng">新</i>' : '';
           const tagB = customBadges(m).map(b => `<i class="m-tag ${b.cls}" title="${b.tip}">${b.txt}</i>`).join('');
-          return `<div class="m-row" title="${m.brand} ${m.model} ${m.size}吋｜${volLabel()} ${fmt(dispVol(m))} 台｜均价 ¥${m.avg_price.toLocaleString()}${hoverParams(m)?'\n\n'+hoverParams(m):''}" data-id="${m.id}"><span class="m-name">${shortName(m)}</span>${gDot(m)}${tagB}${ngB}${clB}<span class="m-vol">${fmt(dispVol(m))}</span></div>`;
+          return `<div class="m-row" title="${m.brand} ${m.model} ${m.size}吋｜${volLabel()} ${fmt(dispVol(m))} 台｜均价 ¥${m.avg_price.toLocaleString()}${hoverParams(m)?'\n\n'+hoverParams(m):''}" data-id="${m.id}"><span class="m-name">${shortName(m)}</span>${m.jd?`<a class="jdlink" href="${m.jd}" target="_blank" rel="noopener" title="京东搜索：${m.brand} ${m.model}" onclick="event.stopPropagation()">京</a>`:''}${gDot(m)}${tagB}${ngB}${clB}<span class="m-vol">${fmt(dispVol(m))}</span></div>`;
         }).join('')}
         ${more}</div></div></td>`;
     }

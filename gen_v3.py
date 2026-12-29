@@ -129,9 +129,9 @@ def py_initials(s):
             out.append(ch.lower())
     return "".join(out)
 
-# ---- 图1 京东跳转（先做 Vidda 试点）：只生成搜索链接，不抓取京东页面，避免触发风控 ----
+# ---- 图1 京东跳转（8 品牌全量）：只生成搜索链接，不抓取京东页面，避免触发风控 ----
 from urllib.parse import quote as _qurl
-JD_BRANDS = {"Vidda"}
+JD_BRANDS = {"海信", "TCL", "创维", "Vidda", "雷鸟", "酷开", "小米", "红米"}
 for m in models:
     if m.get("brand") in JD_BRANDS:
         _kw = f"{m['brand']} {m['model']}"
@@ -298,8 +298,8 @@ td{padding:0;vertical-align:top;}
 .mc .mtop{display:flex;align-items:center;gap:4px;}
 .mc .md{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
 .mc .mnm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;min-width:0;}
-.m-name a.mlink,.mnm a.mlink{color:inherit;text-decoration:none;border-bottom:1px dotted rgba(0,0,0,.28);}
-.m-row:hover .m-name a.mlink,.mc:hover .mnm a.mlink{text-decoration:underline;border-bottom-color:transparent;}
+.m-name a.mlink,.mnm a.mlink{color:inherit;text-decoration:none;}
+.m-row:hover .m-name a.mlink,.mc:hover .mnm a.mlink{}
 .mc .mbot{font-size:9.5px;color:#8b95a3;display:flex;gap:4px;align-items:center;white-space:nowrap;overflow:hidden;}
 .mc .badge{font-size:8.5px;padding:0 3px;border-radius:2px;background:#000;color:#fff;font-weight:600;flex-shrink:0;}
 .mc .badge.tech{background:#f0f2f5;color:#8b95a3;font-weight:500;white-space:nowrap;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;max-width:64px;}

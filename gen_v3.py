@@ -298,10 +298,8 @@ td{padding:0;vertical-align:top;}
 .mc .mtop{display:flex;align-items:center;gap:4px;}
 .mc .md{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
 .mc .mnm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;min-width:0;}
-.mc .jdlink{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:3px;background:#e1251b;color:#fff;font-size:9px;font-weight:700;text-decoration:none;line-height:1;margin-left:3px;}
-.mc .jdlink:hover{background:#b81b13;}
-.m-row .jdlink{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:12px;height:12px;border-radius:2px;background:#e1251b;color:#fff;font-size:8px;font-weight:700;text-decoration:none;line-height:1;margin-left:2px;vertical-align:middle;}
-.m-row .jdlink:hover{background:#b81b13;}
+.m-name a.mlink,.mnm a.mlink{color:inherit;text-decoration:none;border-bottom:1px dotted rgba(0,0,0,.28);}
+.m-row:hover .m-name a.mlink,.mc:hover .mnm a.mlink{text-decoration:underline;border-bottom-color:transparent;}
 .mc .mbot{font-size:9.5px;color:#8b95a3;display:flex;gap:4px;align-items:center;white-space:nowrap;overflow:hidden;}
 .mc .badge{font-size:8.5px;padding:0 3px;border-radius:2px;background:#000;color:#fff;font-weight:600;flex-shrink:0;}
 .mc .badge.tech{background:#f0f2f5;color:#8b95a3;font-weight:500;white-space:nowrap;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;max-width:64px;}
@@ -1170,8 +1168,10 @@ function chip(m, showAnti, showJd) {
   const c = CO[m.brand] || '#888';
   const isProduct = BRANDS_USE_PRODUCT.has(m.brand) && m.product_name;
   const main = isProduct ? m.product_name : m.model;
-  // 图1 京东跳转（试点：Vidda）：新窗口打开搜索页，不阻塞卡片点击
-  const jd = (showJd && m.jd) ? `<a class="jdlink" href="${m.jd}" target="_blank" rel="noopener" title="在京东搜索 ${m.brand} ${m.model}" onclick="event.stopPropagation()">京</a>` : '';
+  // 图1 京东跳转（试点：Vidda）：型号名本身即链接，新窗口打开搜索页
+  const nmHtml = (showJd && m.jd)
+    ? `<a class="mlink" href="${m.jd}" target="_blank" rel="noopener" title="在京东搜索 ${m.brand} ${m.model}" onclick="event.stopPropagation()">${main}</a>`
+    : main;
   const anti = m.anti && m.anti !== '无' ? `<span class="badge">${m.anti}</span>` : '';
   const sv = showAnti ? anti : '';
   // tech 徽章：仅进阶技术显示；其余（普通 LED/液晶/无数据）不标注
@@ -1202,7 +1202,7 @@ function chip(m, showAnti, showJd) {
   return `<div class="mc${memNa} ${S.sel.includes(m.id)?'sel':''}" data-id="${m.id}" title="${hover.replace(/"/g,'&quot;')}">
     <div class="mbar" style="background:${c}"></div>
     <div class="mbody" style="background:${mbg}">
-      <div class="mtop"><span class="md" style="background:${c}"></span><span class="mnm">${main}</span>${jd}${gDot(m)}${techBadge}${cbsHtml}${clearBadge}${newBadge}</div>
+      <div class="mtop"><span class="md" style="background:${c}"></span><span class="mnm">${nmHtml}</span>${gDot(m)}${techBadge}${cbsHtml}${clearBadge}${newBadge}</div>
       <div class="mbot"><span>${m.size}吋</span><span>${fmt(m.cum_vol)}台</span>${sv}</div>
     </div></div>`;
 }
@@ -1320,7 +1320,7 @@ function renderFig1(list) {
           const clB = cl1 ? `<i class="m-clr" title="${clT.replace(/"/g,'&quot;')}">清库</i>` : '';
           const ngB = isNew(m) ? '<i class="m-ng">新</i>' : '';
           const tagB = customBadges(m).map(b => `<i class="m-tag ${b.cls}" title="${b.tip}">${b.txt}</i>`).join('');
-          return `<div class="m-row" title="${m.brand} ${m.model} ${m.size}吋｜${volLabel()} ${fmt(dispVol(m))} 台｜均价 ¥${m.avg_price.toLocaleString()}${hoverParams(m)?'\n\n'+hoverParams(m):''}" data-id="${m.id}"><span class="m-name">${shortName(m)}</span>${m.jd?`<a class="jdlink" href="${m.jd}" target="_blank" rel="noopener" title="京东搜索：${m.brand} ${m.model}" onclick="event.stopPropagation()">京</a>`:''}${gDot(m)}${tagB}${ngB}${clB}<span class="m-vol">${fmt(dispVol(m))}</span></div>`;
+          return `<div class="m-row" title="${m.brand} ${m.model} ${m.size}吋｜${volLabel()} ${fmt(dispVol(m))} 台｜均价 ¥${m.avg_price.toLocaleString()}${hoverParams(m)?'\n\n'+hoverParams(m):''}" data-id="${m.id}"><span class="m-name">${m.jd?`<a class="mlink" href="${m.jd}" target="_blank" rel="noopener" title="京东搜索：${m.brand} ${m.model}" onclick="event.stopPropagation()">${shortName(m)}</a>`:shortName(m)}</span>${gDot(m)}${tagB}${ngB}${clB}<span class="m-vol">${fmt(dispVol(m))}</span></div>`;
         }).join('')}
         ${more}</div></div></td>`;
     }

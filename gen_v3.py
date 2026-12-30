@@ -87,6 +87,12 @@ def _read_meta():
         pass
     return {"week_end": 42, "week_start": 23, "fig1_window": "近20周(26W23-W42)", "fig1_gate": {"main": 1000, "big98": 200}}
 META = _read_meta()
+# 年度归档：REPORT_YEAR 控制标题年份（2026 为存续版，2027 为新年度版）
+REPORT_YEAR = os.environ.get("REPORT_YEAR", "2026")
+REPORT_NOTICE = os.environ.get("REPORT_NOTICE", "").strip()
+NOTICE_HTML = (f'<div style="background:#fff8e1;border:1px solid #ffe0a3;color:#8a5b00;'
+               f'border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:13px;">{REPORT_NOTICE}</div>'
+               if REPORT_NOTICE else '')
 
 models = json.load(open(SRC, encoding="utf-8"))
 # 剔除不展示型号（全部激光电视 + 指定款），数据保留但不再进入任何图
@@ -2881,15 +2887,16 @@ def build_html():
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>8品牌电视 AVC 定位布局报告</title>
+<title>8品牌电视定位布局报告 {REPORT_YEAR}</title>
 <style>{CSS}</style>
 </head>
 <body>
 <div class="wrap">
+{NOTICE_HTML}
 
 <header>
   <div class="hdtop">
-    <h1>8品牌电视定位布局报告 <span class="gentime">更新时间：{datetime.datetime.now().strftime('%Y-%m-%d %H:%M')}</span></h1>
+    <h1>8品牌电视定位布局报告 {REPORT_YEAR} <span class="gentime">更新时间：{datetime.datetime.now().strftime('%Y-%m-%d %H:%M')}</span></h1>
     <a class="hdlink" href="https://rebecc2-cc.github.io/tv-brand-position-1029/" target="_blank" rel="noopener">8品牌定位分析 →</a>
   </div>
   <div class="sub">

@@ -9,7 +9,7 @@ if [ ! -f "$SRC" ]; then
 fi
 
 cp "$SRC" index.html
-git add index.html "$SRC"
+git add index.html "$SRC" 2027/index.html
 git commit -m "update report $(date '+%F %T')" || true
 # 只推新仓库 pub（旧仓库 frozen 已冻结，不再接收自动更新）
 git push pub main
